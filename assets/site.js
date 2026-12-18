@@ -4,7 +4,7 @@
   if (location.protocol === 'file:') {
     for (const link of document.querySelectorAll('a[href]')) {
       const href = link.getAttribute('href');
-      if (/^(?:\.\.\/|\.\/|resheniya\/)[^?#]*\/(?:#.*)?$/.test(href) || /^(\.\.\/)+(?:#.*)?$/.test(href)) {
+      if (/^(?![a-z]+:|\/|#)[^?#]*\/(?:#.*)?$/i.test(href)) {
         const [path, hash] = href.split('#');
         link.setAttribute('href', path + 'index.html' + (hash ? '#' + hash : ''));
       }
@@ -177,4 +177,42 @@
     window.addEventListener('hashchange', showArticle);
     showArticle();
   }
+})();
+(() => {
+  const filters = document.querySelector('.catalog-filters');
+  if (filters) {
+    filters.hidden = false;
+    filters.addEventListener('click', e => {
+      const b = e.target.closest('button[data-filter]'); if (!b) return;
+      filters.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+      document.querySelectorAll('[data-category]').forEach(x => x.hidden = b.dataset.filter !== 'all' && x.dataset.category !== b.dataset.filter);
+    });
+  }
+  const extra = document.getElementById('calc-extra');
+  if (extra) {
+    const fields = document.getElementById('calc-fields');
+    const inputs = ['volume','before','after','hour-cost'].map(id => document.getElementById(id));
+    const fmt = new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2});
+    const update = () => {
+      const valid = inputs.every(x => x.value !== '' && x.validity.valid && Number.isFinite(x.valueAsNumber));
+      extra.hidden = !valid;
+      if (!valid) return;
+      const [v,b,a,c] = inputs.map(x => x.valueAsNumber);
+      const h = v*(b-a)/60;
+      const values = [h*c,h*c*12,h*12,h*12/8];
+      ['monthly-value','yearly-value','yearly-hours','yearly-days'].forEach((id,i) => document.getElementById(id).textContent = fmt.format(values[i])+(i<2?' ₽':''));
+    };
+    fields.addEventListener('input',update);update();
+  }
+  function goal(name) { if(typeof window.ym === 'function') window.ym(114830626,'reachGoal',name); }
+  document.addEventListener('click', e => {
+    const a=e.target.closest('a'); if(!a) return;
+    const h=a.getAttribute('href')||'';
+    if(h.startsWith('mailto:info@orkeo.ru')) goal('contact_info');
+    else if(h.startsWith('mailto:apozdeev@orkeo.ru')) goal('contact_founder');
+    else if(a.closest('.scenario-card') || /(?:^|\/)resheniya\/[^/#]+\//.test(h)) goal('scenario_open');
+    else if(/(?:^|\/)about\//.test(h)) goal('founder_open');
+  });
+  const fields=document.getElementById('calc-fields');
+  if(fields) fields.addEventListener('change',()=>goal('calculator_use'));
 })();
